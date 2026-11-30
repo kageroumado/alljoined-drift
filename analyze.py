@@ -65,13 +65,20 @@ def split_halves(meta, rng):
     return halves, images
 
 
+def scores(s: np.ndarray, truth: np.ndarray) -> tuple[float, float]:
+    """Top-1 accuracy and pairwise identification (share of distractors ranked below the true class)."""
+    true = s[np.arange(len(truth)), truth][:, None]
+    pairwise = ((s < true).sum(1) / (s.shape[1] - 1)).mean()
+    return float((np.argmax(s, axis=1) == truth).mean()), float(pairwise)
+
+
 def identification(f, halves, images, a, b):
-    """200-way nearest-template accuracy: templates from session a half 0, probes from session b half 1."""
+    """200-way template matching: templates from session a half 0, probes from session b half 1."""
     t = np.stack([f[halves[(a, i)][0]].mean(0) for i in images])
     p = np.stack([f[halves[(b, i)][1]].mean(0) for i in images])
     t = (t - t.mean(1, keepdims=True)) / t.std(1, keepdims=True)
     p = (p - p.mean(1, keepdims=True)) / p.std(1, keepdims=True)
-    return float((np.argmax(p @ t.T, axis=1) == np.arange(len(images))).mean())
+    return scores(p @ t.T, np.arange(len(images)))
 
 
 def pseudo_trials(f, idx):
@@ -94,7 +101,7 @@ def decoder(f, halves, images, train_sessions, b, rng, n_train=None):
     yte = np.repeat(np.arange(len(images)), HALF // PSEUDO)
     pca = PCA(PCS, random_state=0).fit(xtr)
     lda = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto").fit(pca.transform(xtr), ytr)
-    return float((lda.predict(pca.transform(xte)) == yte).mean())
+    return scores(lda.decision_function(pca.transform(xte)), yte)
 
 
 def run(sub: int) -> dict:
@@ -123,7 +130,8 @@ def run(sub: int) -> dict:
                     decoder(f, halves, images, rest, b, rng, n_train=n_single))
         print(f"sub-{sub:02d} repeat {r + 1}/{REPEATS}", flush=True)
     for block in ("ident", "lda", "pooled"):
-        out[block] = {k: float(np.mean(v)) for k, v in out[block].items()}
+        out[block] = {k: {"top1": float(np.mean([v[0] for v in vs])), "pairwise": float(np.mean([v[1] for v in vs]))}
+                      for k, vs in out[block].items()}
     return out
 
 
