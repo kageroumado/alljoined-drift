@@ -14,11 +14,12 @@ templates. The trained decoder is a shrinkage LDA on 100 PCs, trained on single 
 1. **A decoder trained on one day loses a third of its signal on another day.** The LDA scores 58.2% within a session
    [55.9, 60.7] and 55.4% across sessions [53.7, 57.4]. Measured above chance, that is 8.2 points falling to 5.4.
    Template matching keeps 78% (55.5% → 54.2%). Cross falls below within in 19 of 20 subjects for the LDA and 17 of 20 for templates.
-2. **The loss does not grow with time.** Across session pairs 1 to 80 days apart, accuracy is unrelated to the gap
+2. **The loss does not grow with time.** Across session pairs 0 to 80 days apart (median 5; subject 18 logged two
+   sessions on one date), accuracy is unrelated to the gap
    (Spearman ρ = +0.10 [−0.03, 0.23] for the LDA, +0.05 [−0.10, 0.20] for templates). Each new session brings a fresh offset,
    most likely from re-fitting the headset, so the cost is paid at every session, the next day as much as two months later.
 3. **Sessions differ in quality more than they drift.** Within one subject, the best and worst sessions' within-session accuracy
-   differ by a median of 10.5 points. That is four times the 2.8-point cross-session loss.
+   differ by a median of 10.5 points. That is nearly four times the 2.8-point cross-session loss.
 4. **Label-free alignment recovers about a third of the loss and lifts every session.** Each session is re-centered on its
    own mean epoch and its spatial covariance is whitened, with no labels. Cross-session LDA accuracy rises from 55.4% to 56.4%, recovering 35% of the gap.
    Within-session accuracy rises too (58.2% → 58.7%). For templates, alignment lifts cross-session accuracy to the raw within-session level.
