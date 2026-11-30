@@ -32,3 +32,16 @@ Alljoined-1.6M (Xu et al. 2025, arXiv 2508.18571; CC BY-NC-SA 4.0). This analysi
 | P5 | Training on three sessions and testing on the fourth beats training on one session and testing on another by more than the trial count alone explains | pooled-3 accuracy vs single-session accuracy with the training trials subsampled to match |
 
 Every verdict is reported, including the failures. Anything not listed here is reported as exploratory.
+
+## Amendment 1 — 2026-11-30, after the subject-1 pilot, before any other subject
+
+The registered measure is 200-way top-1 identification, and the subject-1 pilot put it at floor:
+0.8–1.3% for every session pair and variant, against 0.5% chance. That is the expected level. The
+paper's best model gets 6.0% top-1 on this task (ENIGMA, Table 1), trained on 66k trials and
+probed with 80-trial averages, so 10-trial averages leave top-1 no room to move. P1–P5 cannot be tested
+on it. Subject 1's pilot results are discarded and recomputed under the measure below.
+
+**The primary measure becomes pairwise identification:** the share of distractor images that the probe
+ranks below its true image. Chance is 50%. For template matching, the rank is by correlation; for the
+decoder, by the LDA decision score. It uses the same templates, probes, splits and decoders as above,
+and P1–P5 apply to it unchanged. Top-1 is still computed and reported.
