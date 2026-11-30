@@ -28,6 +28,16 @@ templates. The trained decoder is a shrinkage LDA on 100 PCs, trained on single 
    With all three sessions' trials it reaches 59.4%, and after alignment **62.0% [60.4, 63.8]**. That beats the
    single-session within-session decoder in 17 of 20 subjects, using no labels from the test day.
 
+6. **Exploratory: most of the gain needs no calibration on the test day** (`trials_needed.py`, one split per subject).
+   The pooled decoder is trained on three aligned sessions, and the new session's alignment comes from only its first N trials in recording order:
+
+   | N trials (at 5 per second) | 0 | 20 | 50 | 100 | 200 (40 s) | 500 | 1000 (3.3 min) | all (~4,000) |
+   |---|---|---|---|---|---|---|---|---|
+   | pooled accuracy | 60.1% | 59.6% | 60.4% | 60.7% | 61.0% | 61.4% | 61.6% | 61.9% |
+
+   Aligning the *training* sessions alone takes raw pooling from 59.4% to 60.1%. The new session's own alignment adds
+   1.8 points: half of that after 200 trials, nearly all of it after 1,000. Twenty trials make it worse, because the covariance estimate is too noisy.
+
 ## Verdicts
 
 | | Prediction | Result | Verdict |
@@ -44,7 +54,6 @@ templates. The trained decoder is a shrinkage LDA on 100 PCs, trained on single 
 
 - Only the test partition is used (200 images, 10-trial averages), with linear decoders. Deep models trained on the
   66k-trial training partition may drift differently.
-- Alignment uses the new session's own unlabeled trials (about 4,000). How few trials it needs is not measured here.
-  That number decides whether it works as a calibration step at session start.
+- Alignment uses the new session's own unlabeled trials. Finding 6 measures how many: about 200 trials for half the gain.
 - Three random splits per subject. The dates come from the pre-session questionnaire, read by subject number only.
 - Data are CC BY-NC-SA 4.0. Code and the numbers above can be shared. Derived EEG cannot.
