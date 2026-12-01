@@ -1,8 +1,8 @@
-"""Exploratory (not pre-registered): how many unlabeled trials the test session's alignment needs.
+"""Exploratory, not predicted in advance: how many unlabeled trials the test session needs for its alignment.
 
-The training sessions are aligned on all their own trials. The test session is aligned with statistics from only
-its first N trials, in recording order, and those statistics are then applied to every trial of that session.
-The script reports the pooled decoder (three training sessions) and the single-session cross decoder.
+Each training session is aligned with all of its trials. The test session is aligned with statistics from
+its first N trials only, in recording order. Those statistics are then applied to all its trials.
+The script reports two decoders: pooled (three training sessions) and single-session cross.
 
     python3 -I trials_needed.py      writes results/trials_needed.json
 """

@@ -1,12 +1,13 @@
-"""Verdicts for P1–P5 (PREDICTIONS.md, amendment 1) from results/sub-XX.json.
+"""Verdicts for predictions P1–P5 (PREDICTIONS.md, amendment 1). Reads results/sub-XX.json.
 
     python3 -I summarize.py        prints the verdicts and writes results/summary.json
 
-Accuracy is pairwise identification (chance 0.5). P2's "80% of within" is read on accuracy above
-chance, (cross − 0.5) / (within − 0.5), since a ratio of raw pairwise accuracies sits near 1 by
-construction. Session order comes from the dates in the pre-session questionnaire.
+Accuracy is pairwise identification. Chance is 0.5. P2 compares accuracy above chance:
+(cross − 0.5) / (within − 0.5). A ratio of raw accuracies would sit near 1 by construction.
+Session dates come from the pre-session questionnaire.
 """
 import json
+import os
 from itertools import permutations
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 HERE = Path(__file__).resolve().parent
-QUESTIONNAIRE = Path("/Volumes/Ugreen/Projects/alljoined-drift/data/pre-session.xlsx")
+QUESTIONNAIRE = Path(os.environ.get("ALLJOINED_DATA", HERE / "data")) / "pre-session questionnaire.xlsx"
 S = (1, 2, 3, 4)
 CROSS = [(a, b) for a, b in permutations(S, 2)]
 BOOT = 5000
@@ -70,7 +71,7 @@ def main():
             "top1_within_raw": float(np.mean([np.mean([acc(r, block, "raw", s, s, "top1") for s in S]) for r in rs])),
             "top1_cross_raw": float(np.mean([np.mean([acc(r, block, "raw", a, b, "top1") for a, b in CROSS]) for r in rs])),
         }
-        # P3: days between sessions vs cross accuracy, both centered within subject.
+        # P3: days between sessions vs cross-session accuracy. Both are centered within each subject.
         per_sub = []
         for r in rs:
             dd = days.get(r["subject"])
@@ -89,7 +90,7 @@ def main():
         out[block]["P3_rho"] = float(rho(range(len(per_sub))))
         out[block]["P3_ci"] = [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))]
         out[block]["P3_subjects_with_dates"] = len(per_sub)
-    # P5: pooled training on three sessions (trial count matched) vs single-session training, same test session.
+    # P5: train on three sessions with one session's trial count, vs train on one session. Same test session.
     diff = []
     for r in rs:
         for b in S:

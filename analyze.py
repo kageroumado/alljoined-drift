@@ -1,11 +1,12 @@
-"""Cross-session drift on the Alljoined-1.6M test partition (measures and predictions in PREDICTIONS.md).
+"""Cross-session drift on the Alljoined-1.6M test partition. PREDICTIONS.md defines the measures.
 
     python3 -I analyze.py [subject ...]     writes results/sub-XX.json, one per subject
 
-Rows of `preprocessed_eeg_test_flat.npy` follow the metadata rows with partition == "stim_test"
-and dropped == False, in file order; the decoder's above-chance accuracy is the check on that.
+The EEG file has one row for each metadata row where partition is "stim_test" and dropped is False.
+Both are in the same order. Above-chance decoding confirms this match.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,7 +18,8 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import safeload  # noqa: E402
 
-DATA = Path("/Volumes/Ugreen/Projects/alljoined-drift/data")
+# Folder in the Hugging Face layout (see README).
+DATA = Path(os.environ.get("ALLJOINED_DATA", Path(__file__).resolve().parent / "data"))
 OUT = Path(__file__).resolve().parent / "results"
 WINDOW = 150          # samples: 0–600 ms at 250 Hz
 BIN = 5               # 20 ms bins → 30 bins × 32 channels = 960 features
@@ -29,7 +31,7 @@ SESSIONS = (1, 2, 3, 4)
 
 
 def load_subject(sub: int):
-    folder = DATA / f"sub-{sub:02d}"
+    folder = DATA / "preprocessed_eeg" / f"sub-{sub:02d}"
     meta = pd.read_parquet(folder / "experiment_metadata_categories.parquet")
     meta = meta[(meta.partition == "stim_test") & (~meta.dropped)].reset_index(drop=True)
     x = safeload.load(folder / "preprocessed_eeg_test_flat.npy")["preprocessed_eeg_data"]
@@ -40,7 +42,7 @@ def load_subject(sub: int):
 
 
 def align(x: np.ndarray) -> np.ndarray:
-    """Label-free per-session alignment: remove the session's mean epoch, then whiten its spatial covariance."""
+    """Align one session without labels. Subtract the session's mean epoch, then whiten its spatial covariance."""
     x = x - x.mean(axis=0, keepdims=True)
     cov = np.einsum("nct,ndt->cd", x, x) / (x.shape[0] * x.shape[2])
     w, v = np.linalg.eigh(cov)
@@ -54,7 +56,7 @@ def features(x: np.ndarray) -> np.ndarray:
 
 
 def split_halves(meta, rng):
-    """For each session and image, two disjoint sets of HALF trial indices."""
+    """Split the trials of each session and image into two disjoint halves of HALF trials."""
     halves = {}
     for (s, img), idx in meta.groupby(["session", "image_path"]).groups.items():
         idx = rng.permutation(np.asarray(idx))
@@ -66,14 +68,16 @@ def split_halves(meta, rng):
 
 
 def scores(s: np.ndarray, truth: np.ndarray) -> tuple[float, float]:
-    """Top-1 accuracy and pairwise identification (share of distractors ranked below the true class)."""
+    """Return top-1 accuracy and pairwise identification.
+
+    Pairwise is the share of wrong images ranked below the true one."""
     true = s[np.arange(len(truth)), truth][:, None]
     pairwise = ((s < true).sum(1) / (s.shape[1] - 1)).mean()
     return float((np.argmax(s, axis=1) == truth).mean()), float(pairwise)
 
 
 def identification(f, halves, images, a, b):
-    """200-way template matching: templates from session a half 0, probes from session b half 1."""
+    """200-way template matching. Templates come from half 0 of session a. Probes come from half 1 of session b."""
     t = np.stack([f[halves[(a, i)][0]].mean(0) for i in images])
     p = np.stack([f[halves[(b, i)][1]].mean(0) for i in images])
     t = (t - t.mean(1, keepdims=True)) / t.std(1, keepdims=True)
@@ -86,8 +90,8 @@ def pseudo_trials(f, idx):
 
 
 def decoder(f, halves, images, train_sessions, b, rng, n_train=None):
-    """Shrinkage LDA on PCA features: single trials from half 0 of the training sessions, tested on
-    5-trial pseudo-trials from half 1 of session b. n_train subsamples the training trials."""
+    """Shrinkage LDA on PCA features. It trains on single trials from half 0 of the training sessions.
+    It tests on 5-trial pseudo-trials from half 1 of session b. n_train keeps that many training trials at random."""
     xs, ys = [], []
     for k, i in enumerate(images):
         for s in train_sessions:

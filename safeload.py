@@ -1,8 +1,8 @@
 """Load Alljoined-1.6M `preprocessed_eeg_*_flat.npy` files without running arbitrary pickle code.
 
-The files are plain pickles (protocol 5), not .npy: a dict holding numpy arrays rebuilt through
-`numpy._core.numeric._frombuffer`. The unpickler below resolves only the globals that rebuild a
-numpy array, and refuses everything else.
+The files have the .npy extension but are plain pickles (protocol 5). Each holds a dict of numpy
+arrays, rebuilt through `numpy._core.numeric._frombuffer`. The unpickler below allows only the globals
+that rebuild a numpy array. It refuses all others.
 """
 import pickle
 import sys
